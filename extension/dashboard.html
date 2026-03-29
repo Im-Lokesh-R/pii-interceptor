@@ -1,0 +1,451 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PII Interceptor — Dashboard</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    font-size: 14px;
+    background: #f7f6f3;
+    color: #1a1a1a;
+    min-height: 100vh;
+  }
+
+  /* ── Layout ── */
+  header {
+    background: #fff;
+    border-bottom: 1px solid #e8e8e6;
+    padding: 16px 32px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    z-index: 10;
+  }
+  .logo {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-weight: 600;
+    font-size: 16px;
+  }
+  .logo-dot {
+    width: 12px; height: 12px;
+    border-radius: 50%;
+    background: #534AB7;
+  }
+  .header-actions { display: flex; gap: 10px; align-items: center; }
+  .status-pill {
+    font-size: 12px;
+    padding: 4px 12px;
+    border-radius: 20px;
+    font-weight: 600;
+  }
+  .status-online  { background: #E1F5EE; color: #0F6E56; }
+  .status-offline { background: #FCEBEB; color: #A32D2D; }
+
+  main { max-width: 1100px; margin: 0 auto; padding: 28px 24px; }
+
+  /* ── Stat cards ── */
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 14px;
+    margin-bottom: 28px;
+  }
+  .stat-card {
+    background: #fff;
+    border: 1px solid #e8e8e6;
+    border-radius: 12px;
+    padding: 18px 20px;
+  }
+  .stat-label { font-size: 12px; color: #888; margin-bottom: 6px; }
+  .stat-value { font-size: 28px; font-weight: 600; line-height: 1; }
+  .stat-sub   { font-size: 11px; color: #aaa; margin-top: 4px; }
+  .red   { color: #E24B4A; }
+  .amber { color: #BA7517; }
+  .green { color: #1D9E75; }
+  .purple{ color: #534AB7; }
+
+  /* ── Section headings ── */
+  .section-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 14px;
+  }
+  .section-title { font-size: 15px; font-weight: 600; }
+
+  /* ── Entity breakdown ── */
+  .breakdown-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: 10px;
+    margin-bottom: 28px;
+  }
+  .breakdown-card {
+    background: #fff;
+    border: 1px solid #e8e8e6;
+    border-radius: 10px;
+    padding: 14px 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .breakdown-type { font-weight: 500; font-size: 13px; }
+  .breakdown-count {
+    font-size: 20px;
+    font-weight: 700;
+    min-width: 36px;
+    text-align: right;
+  }
+
+  /* ── Audit table ── */
+  .table-card {
+    background: #fff;
+    border: 1px solid #e8e8e6;
+    border-radius: 12px;
+    overflow: hidden;
+  }
+  .table-toolbar {
+    padding: 12px 20px;
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    border-bottom: 1px solid #f0f0ee;
+  }
+  .filter-input {
+    padding: 6px 12px;
+    border: 1px solid #e0e0e0;
+    border-radius: 8px;
+    font-size: 13px;
+    outline: none;
+    flex: 1;
+    max-width: 280px;
+  }
+  .filter-input:focus { border-color: #534AB7; }
+  select.filter-select {
+    padding: 6px 10px;
+    border: 1px solid #e0e0e0;
+    border-radius: 8px;
+    font-size: 13px;
+    outline: none;
+    background: #fff;
+  }
+  table { width: 100%; border-collapse: collapse; }
+  thead th {
+    text-align: left;
+    padding: 11px 16px;
+    font-size: 11px;
+    font-weight: 600;
+    color: #888;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    background: #fafaf9;
+    border-bottom: 1px solid #f0f0ee;
+  }
+  tbody tr {
+    border-bottom: 1px solid #f5f5f4;
+    transition: background 0.1s;
+  }
+  tbody tr:last-child { border-bottom: none; }
+  tbody tr:hover { background: #fafaf9; }
+  td { padding: 11px 16px; font-size: 13px; }
+
+  .mask-tag {
+    font-family: 'SF Mono', 'Fira Code', monospace;
+    font-size: 11px;
+    background: #f0f0ee;
+    padding: 3px 8px;
+    border-radius: 5px;
+    color: #444;
+  }
+  .risk-pill {
+    font-size: 11px;
+    font-weight: 600;
+    padding: 3px 10px;
+    border-radius: 20px;
+    display: inline-block;
+  }
+  .risk-1 { background: #E1F5EE; color: #0F6E56; }
+  .risk-2 { background: #FAEEDA; color: #854F0B; }
+  .risk-3 { background: #FCEBEB; color: #A32D2D; }
+
+  .empty-state {
+    padding: 48px 0;
+    text-align: center;
+    color: #aaa;
+    font-size: 14px;
+  }
+
+  /* ── Refresh / clear buttons ── */
+  .btn-icon {
+    padding: 6px 14px;
+    border: 1px solid #e0e0e0;
+    border-radius: 8px;
+    background: #fff;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    color: #555;
+    transition: background 0.1s;
+  }
+  .btn-icon:hover { background: #f5f5f3; }
+  .btn-danger { border-color: #E24B4A; color: #E24B4A; }
+  .btn-danger:hover { background: #FCEBEB; }
+
+  /* ── Live scan tester ── */
+  .tester-card {
+    background: #fff;
+    border: 1px solid #e8e8e6;
+    border-radius: 12px;
+    padding: 20px;
+    margin-bottom: 28px;
+  }
+  .tester-card textarea {
+    width: 100%;
+    min-height: 90px;
+    padding: 10px 12px;
+    border: 1px solid #e0e0e0;
+    border-radius: 8px;
+    font-size: 13px;
+    font-family: inherit;
+    resize: vertical;
+    outline: none;
+    margin: 10px 0;
+  }
+  .tester-card textarea:focus { border-color: #534AB7; }
+  .scan-btn {
+    padding: 8px 20px;
+    background: #534AB7;
+    color: #fff;
+    border: none;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .scan-btn:hover { background: #3C3489; }
+  .scan-result {
+    margin-top: 12px;
+    padding: 12px;
+    border-radius: 8px;
+    font-size: 13px;
+    display: none;
+  }
+  .scan-result.found    { background: #FCEBEB; color: #A32D2D; }
+  .scan-result.clean    { background: #E1F5EE; color: #0F6E56; }
+  .scan-result pre {
+    margin-top: 6px;
+    font-size: 12px;
+    white-space: pre-wrap;
+    word-break: break-word;
+    font-family: 'SF Mono', monospace;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <span class="logo-dot"></span>
+    PII Interceptor — Audit Dashboard
+  </div>
+  <div class="header-actions">
+    <span id="status-pill" class="status-pill status-offline">Connecting…</span>
+    <button class="btn-icon" onclick="loadAll()">↻ Refresh</button>
+    <button class="btn-icon btn-danger" onclick="clearAll()">Clear log</button>
+  </div>
+</header>
+
+<main>
+
+  <!-- Live scan tester -->
+  <div class="section-row" style="margin-bottom:10px">
+    <span class="section-title">Live scan tester</span>
+  </div>
+  <div class="tester-card">
+    <div style="font-size:12px;color:#888">Paste any text to test the NER pipeline in real time</div>
+    <textarea id="test-input" placeholder="e.g. My name is Lokesh, email me at lokesh@example.com or call +91 98765 43210"></textarea>
+    <button class="scan-btn" onclick="runTest()">Scan text</button>
+    <div class="scan-result" id="scan-result"></div>
+  </div>
+
+  <!-- Stats -->
+  <div class="section-row"><span class="section-title">Summary</span></div>
+  <div class="stats-grid" id="stats-grid">
+    <div class="stat-card"><div class="stat-label">Total blocked</div><div class="stat-value" id="s-total">—</div></div>
+    <div class="stat-card"><div class="stat-label">High risk</div><div class="stat-value red" id="s-high">—</div></div>
+    <div class="stat-card"><div class="stat-label">Entity types</div><div class="stat-value purple" id="s-types">—</div></div>
+    <div class="stat-card"><div class="stat-label">Top domain</div><div class="stat-value green" id="s-domain" style="font-size:16px">—</div></div>
+  </div>
+
+  <!-- Breakdown -->
+  <div class="section-row"><span class="section-title">By entity type</span></div>
+  <div class="breakdown-grid" id="breakdown-grid"></div>
+
+  <!-- Audit table -->
+  <div class="section-row">
+    <span class="section-title">Audit log</span>
+  </div>
+  <div class="table-card">
+    <div class="table-toolbar">
+      <input class="filter-input" id="filter-input" placeholder="Filter by type or domain…" oninput="renderTable()">
+      <select class="filter-select" id="risk-filter" onchange="renderTable()">
+        <option value="">All risk levels</option>
+        <option value="3">High (3)</option>
+        <option value="2">Medium (2)</option>
+        <option value="1">Low (1)</option>
+      </select>
+    </div>
+    <table>
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Time</th>
+          <th>Entity type</th>
+          <th>Mask tag</th>
+          <th>Domain</th>
+          <th>Risk</th>
+        </tr>
+      </thead>
+      <tbody id="audit-tbody"></tbody>
+    </table>
+    <div class="empty-state" id="empty-state" style="display:none">No records yet — start typing in an LLM tab</div>
+  </div>
+
+</main>
+
+<script>
+const API = "http://127.0.0.1:8000";
+let allRecords = [];
+
+const RISK_LABEL = { "1": "Low", "2": "Medium", "3": "High" };
+const TYPE_COLOUR = {
+  EMAIL: "#534AB7", PHONE: "#BA7517", CREDIT_CARD: "#E24B4A",
+  AADHAAR: "#E24B4A", PAN_CARD: "#E24B4A", PERSON_NAME: "#1D9E75", ADDRESS: "#185FA5"
+};
+
+async function loadAll() {
+  try {
+    const [statsRes, auditRes] = await Promise.all([
+      fetch(`${API}/audit/stats`),
+      fetch(`${API}/audit?limit=200`),
+    ]);
+    const stats = await statsRes.json();
+    allRecords  = await auditRes.json();
+
+    document.getElementById("status-pill").className = "status-pill status-online";
+    document.getElementById("status-pill").textContent = "Backend online";
+
+    renderStats(stats);
+    renderBreakdown(stats.by_entity_type);
+    renderTable();
+  } catch {
+    document.getElementById("status-pill").className = "status-pill status-offline";
+    document.getElementById("status-pill").textContent = "Backend offline";
+  }
+}
+
+function renderStats(s) {
+  document.getElementById("s-total").textContent  = s.total_blocked;
+  document.getElementById("s-high").textContent   = s.high_risk_count;
+  document.getElementById("s-types").textContent  = s.by_entity_type.length;
+  document.getElementById("s-domain").textContent = s.top_domains[0]?.domain_origin || "—";
+}
+
+function renderBreakdown(types) {
+  document.getElementById("breakdown-grid").innerHTML = types.map(t => `
+    <div class="breakdown-card">
+      <span class="breakdown-type">${t.entity_type}</span>
+      <span class="breakdown-count" style="color:${TYPE_COLOUR[t.entity_type]||'#888'}">${t.count}</span>
+    </div>
+  `).join("") || "<span style='color:#aaa;font-size:13px;padding:8px'>No data yet</span>";
+}
+
+function renderTable() {
+  const q    = document.getElementById("filter-input").value.toLowerCase();
+  const risk = document.getElementById("risk-filter").value;
+
+  const filtered = allRecords.filter(r => {
+    const matchText = !q || r.entity_type.toLowerCase().includes(q) || r.domain_origin.toLowerCase().includes(q) || r.mask_tag.toLowerCase().includes(q);
+    const matchRisk = !risk || String(r.risk_level) === risk;
+    return matchText && matchRisk;
+  });
+
+  const tbody = document.getElementById("audit-tbody");
+  const empty = document.getElementById("empty-state");
+
+  if (!filtered.length) {
+    tbody.innerHTML = "";
+    empty.style.display = "block";
+    return;
+  }
+  empty.style.display = "none";
+
+  tbody.innerHTML = filtered.map(r => {
+    const t = new Date(r.timestamp).toLocaleString();
+    return `
+      <tr>
+        <td style="color:#aaa;font-size:11px">${r.id}</td>
+        <td style="color:#888;font-size:12px">${t}</td>
+        <td><span style="font-weight:500;color:${TYPE_COLOUR[r.entity_type]||'#333'}">${r.entity_type}</span></td>
+        <td><span class="mask-tag">${r.mask_tag}</span></td>
+        <td style="color:#888">${r.domain_origin}</td>
+        <td><span class="risk-pill risk-${r.risk_level}">${RISK_LABEL[String(r.risk_level)]||r.risk_level}</span></td>
+      </tr>
+    `;
+  }).join("");
+}
+
+async function runTest() {
+  const text = document.getElementById("test-input").value.trim();
+  const box  = document.getElementById("scan-result");
+  if (!text) return;
+
+  box.style.display = "block";
+  box.className = "scan-result";
+  box.textContent = "Scanning…";
+
+  try {
+    const res  = await fetch(`${API}/scan`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ text, domain: "dashboard-tester" }),
+    });
+    const data = await res.json();
+
+    if (data.pii_detected) {
+      box.className = "scan-result found";
+      box.innerHTML = `<strong>PII detected — ${data.entities_found.length} entit${data.entities_found.length===1?'y':'ies'} found</strong>
+        <pre>Sanitised: ${data.sanitised_text}\n\nEntities:\n${data.entities_found.map(e=>`  ${e.mask_tag}  →  ${e.entity_type}  (risk ${e.risk_level})`).join('\n')}</pre>`;
+    } else {
+      box.className = "scan-result clean";
+      box.innerHTML = "<strong>No PII detected — text is clean ✓</strong>";
+    }
+    loadAll();  // refresh stats
+  } catch {
+    box.className = "scan-result found";
+    box.textContent = "Error: backend not reachable. Start uvicorn first.";
+  }
+}
+
+async function clearAll() {
+  if (!confirm("Clear all audit records?")) return;
+  await fetch(`${API}/audit/clear`, { method: "DELETE" });
+  allRecords = [];
+  renderTable();
+  loadAll();
+}
+
+// Auto-refresh every 10 seconds
+loadAll();
+setInterval(loadAll, 10000);
+</script>
+</body>
+</html>
